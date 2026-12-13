@@ -1,0 +1,12 @@
+{
+  "sample": true,
+  "title": "Sample video title",
+  "description": "Placeholder watch page. Write two or three original sentences describing this specific video; do not reuse the description from the hosting platform.",
+  "published": "2026-12-01",
+  "duration": "PT4M30S",
+  "thumbnail": "/media/placeholder.svg",
+  "embedUrl": "",
+  "platformUrl": "",
+  "collection": "sample-collection",
+  "tags": ["sample"]
+}

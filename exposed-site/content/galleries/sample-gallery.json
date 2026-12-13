@@ -1,0 +1,12 @@
+{
+  "sample": true,
+  "title": "Sample gallery title",
+  "description": "Placeholder gallery. Describe the set in your own words.",
+  "published": "2026-12-01",
+  "collection": "sample-collection",
+  "tags": ["sample"],
+  "images": [
+    { "src": "/media/placeholder.svg", "alt": "Placeholder image one", "title": "Placeholder one", "width": 1200, "height": 800 },
+    { "src": "/media/placeholder.svg", "alt": "Placeholder image two", "title": "Placeholder two", "width": 1200, "height": 800 }
+  ]
+}

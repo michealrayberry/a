@@ -1,0 +1,11 @@
+{
+  "name": "michealrayberryexposed-site",
+  "private": true,
+  "type": "module",
+  "description": "Static site generator for michealrayberryexposed.com (adult creator site, 18+). Deliberately separate from the accountability project.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test",
+    "serve": "node build.mjs && npx --yes serve dist"
+  }
+}

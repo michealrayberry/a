@@ -1,0 +1,17 @@
+{
+  "launched": false,
+  "name": "Micheal Ray Berry Exposed",
+  "tagline": "Official Adult Creator Website · 18+",
+  "description": "The official adult creator website of Micheal Ray Berry: original photography, videos, collections and journal. Adults only (18+).",
+  "creator": "Micheal Ray Berry",
+  "baseUrl": "https://michealrayberryexposed.com",
+  "relatedSite": { "label": "MichealRayBerry.com — public accountability record (non-explicit)", "url": "https://michealrayberry.com" },
+  "profiles": [
+    { "name": "xHamster", "url": "", "note": "Adult video distribution" },
+    { "name": "FetLife", "url": "", "note": "Community engagement and updates" },
+    { "name": "X", "url": "", "note": "Labeled adult content and announcements" }
+  ],
+  "allowedEmbedHosts": ["xhamster.com", "www.xhamster.com"],
+  "records2257": { "custodian": "", "address": "" },
+  "leaveUrl": "https://www.google.com/"
+}
