@@ -8,7 +8,7 @@ here. Publication on this site is manual and under the creator's control only.
 
 ```bash
 npm run build    # writes dist/
-npm test         # 7 tests
+npm test         # 8 tests
 npm run serve    # build, then preview locally
 ```
 
@@ -30,6 +30,8 @@ else (or contact details, addresses or workplaces) belongs here.
 | Gallery | `content/galleries/<slug>.json` | **Previews only.** `previews` are non-explicit photos hosted here (files in `static/media/`); `fullSetUrl` links to the full explicit set on a platform and is required (https, host in `allowedLinkHosts`). Optional `fullSetCount`. Every preview needs `alt`; use descriptive filenames (the build warns on `IMG_1234.jpg`). |
 | Collection | `content/collections.json` | Videos and galleries join one via `"collection": "<slug>"`. |
 | Journal | `content/journal/<slug>.md` | Front matter `title`, `description`, `published`; Markdown body. |
+| Seen elsewhere | `content/elsewhere.json` | Reposts and listings by other people: `title`, `site`, `url` (https), `found` (date), optional `postedBy` and `note`. |
+| Repost request | `content/share.md` | The request to repost and the limits of the permission. Shown at `/share/`. |
 | About | `content/about.md` | Creator biography, first person. |
 | Consent statement | `content/consent.md` | States that the site is self-published exposure. Linked from every page; keep it accurate. |
 | Profiles, 2257 custodian | `site.config.json` | Profiles with an empty `url` are not shown. |

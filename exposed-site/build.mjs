@@ -127,6 +127,16 @@ function validate(cfg, c) {
     }
   }
   for (const j of c.journal) need(j, 'journal entry', ['title', 'description', 'published']);
+  for (const [i, e] of c.elsewhere.entries()) {
+    const label = `elsewhere entry ${i + 1}`;
+    for (const f of ['title', 'site', 'found']) if (!e[f]) errors.push(`${label}: missing "${f}"`);
+    if (e.found && !/^\d{4}-\d{2}-\d{2}$/.test(e.found)) errors.push(`${label}: found must be YYYY-MM-DD`);
+    let ok = false;
+    try {
+      ok = new URL(e.url).protocol === 'https:';
+    } catch {}
+    if (!ok && !(e.sample && !e.url)) errors.push(`${label}: url must be an https link`);
+  }
   if (cfg.launched) {
     if (!cfg.records2257.custodian || !cfg.records2257.address)
       warnings.push('records2257 custodian/address are empty — the 2257 page is incomplete');
@@ -139,12 +149,13 @@ function validate(cfg, c) {
 
 const NAV = [
   ['/', 'Home'],
-  ['/photography/', 'Photography'],
+  ['/profiles/', 'My links'],
+  ['/elsewhere/', 'Seen elsewhere'],
+  ['/share/', 'Repost me'],
   ['/videos/', 'Videos'],
-  ['/collections/', 'Collections'],
+  ['/photography/', 'Photography'],
   ['/journal/', 'Journal'],
   ['/about/', 'About'],
-  ['/profiles/', 'Official profiles'],
 ];
 
 function layout(cfg, p) {
@@ -202,7 +213,7 @@ ${p.body}
 </div></main>
 <footer class="site"><div class="wrap">
   <p>© ${new Date().getUTCFullYear()} ${esc(cfg.creator)}. Published by me, about me, at my own request. All content is original and features only a consenting adult.</p>
-  <p><a href="/consent/">Consent statement</a> · <a href="/legal/2257/">18 U.S.C. §2257 statement</a> · <a href="/about/">About</a> · <a href="/profiles/">Official profiles</a> · <a href="/tags/">Tags</a> · <a href="/feed.xml">Feed</a></p>
+  <p><a href="/consent/">Consent statement</a> · <a href="/legal/2257/">18 U.S.C. §2257 statement</a> · <a href="/about/">About</a> · <a href="/profiles/">My links</a> · <a href="/collections/">Collections</a> · <a href="/tags/">Tags</a> · <a href="/feed.xml">Feed</a></p>
 </div></footer>
 <script src="/assets/site.js" defer></script>
 </body>
@@ -228,6 +239,28 @@ const platformName = (cfg, url) => {
 };
 const empty = (what) => `<p class="lede">No ${what} published yet.</p>`;
 const grid = (items, what) => (items.length ? `<ul class="grid">${items.join('')}</ul>` : empty(what));
+
+const shareBlock = (cfg, p, title) => {
+  const url = cfg.baseUrl + p;
+  return `<div class="share" data-share-url="${esc(url)}" data-share-title="${esc(title)}">
+<h2>Repost this</h2>
+<p>Please share this page. Copy the link and post it wherever adults will see it, with my name on it. <a href="/share/">What I am asking for</a>.</p>
+<p class="actions"><button type="button" data-copy>Copy link</button>
+<a href="https://x.com/intent/post?text=${encodeURIComponent(title)}&amp;url=${encodeURIComponent(url)}" rel="noopener nofollow">Post on X</a>
+<button type="button" data-native hidden>Share…</button></p>
+<p class="share-url"><code>${esc(url)}</code></p></div>`;
+};
+const elsewhereList = (items) =>
+  `<ul class="list">${items
+    .map(
+      (e) =>
+        `<li>${e.url ? `<a href="${esc(e.url)}" rel="noopener">${esc(e.title)}</a>` : `<strong>${esc(e.title)}</strong>`}<div class="meta">${esc(
+          e.site,
+        )}${e.postedBy ? ` · posted by ${esc(e.postedBy)}` : ''} · found ${fmtDate(e.found)}${e.sample ? ' · sample placeholder' : ''}</div>${
+          e.note ? `<div class="meta">${esc(e.note)}</div>` : ''
+        }</li>`,
+    )
+    .join('')}</ul>`;
 
 function buildPages(cfg, c) {
   const pages = [];
@@ -278,6 +311,26 @@ function buildPages(cfg, c) {
     body: `<h1>${esc(cfg.name)}</h1>
 <p class="lede">${esc(cfg.description)}</p>
 <p class="notice">Everything here is published by me, about me, at my own request. <a href="/consent/">Read my consent statement</a>.</p>
+<h2>My links</h2>
+${
+  sameAs.length
+    ? `<ul class="links">${cfg.profiles
+        .filter((p) => p.url)
+        .map((p) => `<li><a href="${esc(p.url)}" rel="me noopener"><strong>${esc(p.name)}</strong><span>${esc(p.note ?? '')}</span></a></li>`)
+        .join('')}</ul>`
+    : empty('links')
+}
+<div class="beg">
+<h2>Repost me. Please.</h2>
+<p>I am asking you to spread this. Share my links, repost my pictures and videos, and put my name on them. The more places I am listed, the more exposed I am, and that is what I want.</p>
+<p><a class="cta" href="/share/">How to repost me</a></p>
+</div>
+<h2>Seen elsewhere</h2>
+${
+  c.elsewhere.length
+    ? `${elsewhereList(c.elsewhere.slice(0, 5))}<p><a href="/elsewhere/">Every place I have been listed (${c.elsewhere.length})</a></p>`
+    : `<p class="lede">Nobody has listed me yet. <a href="/share/">Be the first</a>.</p>`
+}
 <h2>Latest releases</h2>
 ${grid(latest, 'releases')}
 ${
@@ -333,6 +386,7 @@ ${sampleNote(v)}
 <div class="prose"><p>${esc(v.description)}</p></div>
 ${v.platformUrl ? `<p><a href="${esc(v.platformUrl)}" rel="noopener">Watch on the hosting platform</a></p>` : ''}
 ${tags(v.tags)}
+${shareBlock(cfg, p, `${v.title} — ${cfg.creator}`)}
 ${related(v)}`,
     });
   }
@@ -396,6 +450,7 @@ ${
     : ''
 }
 ${tags(g.tags)}
+${shareBlock(cfg, p, `${g.title} — ${cfg.creator}`)}
 ${related(g)}`,
     });
   }
@@ -501,10 +556,10 @@ ${cfg.relatedSite?.url ? `<p>Also by me: <a href="${esc(cfg.relatedSite.url)}">$
   const live = cfg.profiles.filter((p) => p.url);
   pages.push({
     path: '/profiles/',
-    title: 'Official profiles',
-    description: `The only official profiles of ${cfg.creator} on adult publishing platforms.`,
-    body: `<h1>Official profiles</h1>
-<p class="lede">These are my only official accounts. Any other account using my name or content is not me.</p>
+    title: 'My links — official profiles',
+    description: `Every official link for ${cfg.creator}: the only accounts that are really him.`,
+    body: `<h1>My links</h1>
+<p class="lede">These are my only official accounts. Follow them, share them, pass them on. Places where other people have posted me are listed under <a href="/elsewhere/">Seen elsewhere</a>.</p>
 ${
   live.length
     ? `<ul class="list">${live
@@ -512,6 +567,36 @@ ${
         .join('')}</ul>`
     : empty('profiles')
 }`,
+  });
+
+  // Seen elsewhere: reposts and listings by other people.
+  pages.push({
+    path: '/elsewhere/',
+    title: 'Seen elsewhere — where others have listed me',
+    description: `Every place ${cfg.creator} has been reposted or listed by someone else, with links.`,
+    lastmod: c.elsewhere[0]?.found,
+    body: `<h1>Seen elsewhere</h1>
+<p class="lede">Places where other people have reposted or listed me. I did not post these; I am grateful for every one of them.</p>
+${c.elsewhere.length ? elsewhereList(c.elsewhere) : `<p class="lede">Nobody has listed me yet.</p>`}
+<div class="beg"><h2>Posted me somewhere?</h2>
+<p>Tell me through any of <a href="/profiles/">my official links</a> and I will add it here with credit. Not posted me yet? <a href="/share/">Please do</a>.</p></div>`,
+  });
+
+  // Repost me: the request and the terms of the permission.
+  pages.push({
+    path: '/share/',
+    title: c.share.title ?? 'Repost me',
+    description: c.share.description ?? `${cfg.creator} asks you to repost and share him.`,
+    body: `<h1>${esc(c.share.title ?? 'Repost me')}</h1><div class="prose">${markdown(c.share.body)}</div>
+${shareBlock(cfg, '/', cfg.name)}
+<h2>Links worth sharing</h2>
+<ul class="list">${[
+      ...cfg.profiles.filter((p) => p.url).map((p) => `<li><a href="${esc(p.url)}" rel="me noopener">${esc(p.name)}</a><div class="meta"><code>${esc(p.url)}</code></div></li>`),
+      ...all.slice(0, 10).map((o) => {
+        const path = (o.item.previews ? '/photography/' : '/videos/') + o.item.slug + '/';
+        return `<li><a href="${path}">${esc(o.item.title)}</a><div class="meta"><code>${esc(cfg.baseUrl + path)}</code></div></li>`;
+      }),
+    ].join('')}</ul>`,
   });
 
   // Tags: one landing page per tag. Tags with a single item are too thin to index.
@@ -640,6 +725,13 @@ export function build({ outDir = path.join(ROOT, 'dist'), overrides = {} } = {})
     galleries: readJsonDir(path.join(ROOT, 'content/galleries')).filter(keep).sort(byDate),
     journal: readMarkdownDir(path.join(ROOT, 'content/journal')).filter(keep).sort(byDate),
     about: { ...about.data, body: about.body },
+    share: (() => {
+      const x = parseFrontMatter(fs.readFileSync(path.join(ROOT, 'content/share.md'), 'utf8'));
+      return { ...x.data, body: x.body };
+    })(),
+    elsewhere: JSON.parse(fs.readFileSync(path.join(ROOT, 'content/elsewhere.json'), 'utf8'))
+      .filter(keep)
+      .sort((a, b) => String(b.found).localeCompare(String(a.found))),
     consent: (() => {
       const x = parseFrontMatter(fs.readFileSync(path.join(ROOT, 'content/consent.md'), 'utf8'));
       return { ...x.data, body: x.body };

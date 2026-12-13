@@ -23,3 +23,19 @@
     yes.focus();
   }
 })();
+
+// Repost buttons: copy link, and the device share sheet where available.
+document.querySelectorAll('.share').forEach(function (box) {
+  var url = box.getAttribute('data-share-url');
+  var title = box.getAttribute('data-share-title');
+  var copy = box.querySelector('[data-copy]');
+  if (copy) copy.addEventListener('click', function () {
+    var done = function () { copy.textContent = 'Link copied'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () {});
+  });
+  var native = box.querySelector('[data-native]');
+  if (native && navigator.share) {
+    native.hidden = false;
+    native.addEventListener('click', function () { navigator.share({ title: title, url: url }).catch(function () {}); });
+  }
+});

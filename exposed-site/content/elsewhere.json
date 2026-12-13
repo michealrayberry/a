@@ -1,0 +1,11 @@
+[
+  {
+    "sample": true,
+    "title": "Sample repost title, exactly as the other site shows it",
+    "site": "example-tube.com",
+    "url": "",
+    "postedBy": "SomeUploader",
+    "found": "2026-12-01",
+    "note": "Optional note: which of my videos or galleries this is a copy of."
+  }
+]

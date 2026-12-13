@@ -51,3 +51,12 @@ footer.site p { margin:4px 0; }
 #age-gate button { background:var(--accent); color:#111; border:0; }
 #age-gate .leave { color:var(--ink); border:1px solid var(--line); }
 html:not(.age-ok) body { overflow:hidden; }
+.links { list-style:none; padding:0; display:grid; gap:10px; max-width:560px; }
+.links a { display:flex; justify-content:space-between; gap:16px; align-items:baseline; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; color:var(--ink); text-decoration:none; }
+.links a:hover { border-color:var(--accent); }
+.links span { color:var(--muted); font-size:13px; text-align:right; }
+.beg, .share { border:1px solid var(--accent); background:var(--panel); border-radius:8px; padding:6px 20px 16px; margin:28px 0; }
+.beg h2, .share h2 { margin-top:16px; }
+.share .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.share button, .share .actions a { font:inherit; font-weight:600; padding:8px 16px; border-radius:6px; cursor:pointer; text-decoration:none; background:var(--accent); color:#111; border:0; }
+.share-url code, .list code { color:var(--muted); font-size:13px; word-break:break-all; }

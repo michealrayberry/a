@@ -100,3 +100,22 @@ test('self-exposure framing: consent statement exists and is linked from every p
   assert.match(fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8'), /\/consent\//);
   for (const f of htmlFiles(out)) assert.match(fs.readFileSync(f, 'utf8'), /href="\/consent\/"/, f);
 });
+
+test('link hub: home lists links, elsewhere and the repost request; share page states limits', () => {
+  const out = tmp();
+  build({ outDir: out, overrides: { launched: false } });
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.match(home, /<h2>My links<\/h2>/);
+  assert.match(home, /href="https:\/\/x\.com\/michealrayberry"/);
+  assert.match(home, /Seen elsewhere/);
+  assert.match(home, /href="\/share\/"/);
+  const share = fs.readFileSync(path.join(out, 'share/index.html'), 'utf8');
+  assert.match(share, /Adults only/);
+  assert.match(share, /Do not add an address/);
+  assert.match(share, /data-copy/);
+  const video = fs.readFileSync(path.join(out, 'videos/sample-video/index.html'), 'utf8');
+  assert.match(video, /data-share-url="https:\/\/michealrayberryexposed\.com\/videos\/sample-video\/"/);
+  const launched = tmp();
+  build({ outDir: launched, overrides: { launched: true } });
+  assert.match(fs.readFileSync(path.join(launched, 'elsewhere/index.html'), 'utf8'), /Nobody has listed me yet/);
+});
