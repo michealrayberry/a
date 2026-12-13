@@ -73,16 +73,36 @@ export function publicStatus(db: DB, slug: string) {
   };
 }
 
-export function publicProjectDays(db: DB, slug: string) {
+/**
+ * `listedOnly` returns PUBLIC rows only. UNLISTED rows stay reachable by direct
+ * link but are left out of archive pages, the sitemap and search indexing.
+ */
+export function publicProjectDays(db: DB, slug: string, opts?: { listedOnly?: boolean }) {
   const p = project(db, slug);
   if (!p) return [];
   return db
     .prepare(
       `SELECT localDate, dayNumber, overallStatus, publicPublishedAt FROM project_days
-       WHERE projectId = ? AND publicStatus IN ('PUBLIC','UNLISTED')
+       WHERE projectId = ? AND publicStatus IN (${opts?.listedOnly ? `'PUBLIC'` : `'PUBLIC','UNLISTED'`})
        ORDER BY localDate DESC`,
     )
     .all(p.id);
+}
+
+/** Verified, published weight recorded for one published day (if any). */
+export function publicDayWeight(db: DB, slug: string, localDate: string) {
+  const p = project(db, slug);
+  if (!p) return null;
+  return (
+    (db
+      .prepare(
+        `SELECT w.weight, w.unit, w.measuredAt FROM weights w JOIN project_days d ON d.id = w.projectDayId
+         WHERE d.projectId = ? AND d.localDate = ? AND d.publicStatus IN ('PUBLIC','UNLISTED')
+           AND w.verificationStatus = 'VERIFIED' AND w.publicStatus IN ('PUBLIC','UNLISTED')
+         ORDER BY w.measuredAt DESC LIMIT 1`,
+      )
+      .get(p.id, localDate) as { weight: number; unit: string; measuredAt: string } | undefined) ?? null
+  );
 }
 
 export function publicProjectDay(db: DB, slug: string, localDate: string) {
@@ -120,13 +140,13 @@ export function publicWeights(db: DB, slug: string) {
     .all(p.id);
 }
 
-export function publicViolations(db: DB, slug: string) {
+export function publicViolations(db: DB, slug: string, opts?: { listedOnly?: boolean }) {
   const p = project(db, slug);
   if (!p) return [];
   return db
     .prepare(
       `SELECT violationNumber, ruleCitation, factualBasis, consequenceType, consequenceAmount, dueAt, state, assessedAt
-       FROM violations WHERE projectId = ? AND publicStatus IN ('PUBLIC','UNLISTED')
+       FROM violations WHERE projectId = ? AND publicStatus IN (${opts?.listedOnly ? `'PUBLIC'` : `'PUBLIC','UNLISTED'`})
        ORDER BY violationNumber ASC`,
     )
     .all(p.id);
