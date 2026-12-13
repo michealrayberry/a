@@ -8,7 +8,7 @@ here. Publication on this site is manual and under the creator's control only.
 
 ```bash
 npm run build    # writes dist/
-npm test         # 5 tests
+npm test         # 6 tests
 npm run serve    # build, then preview locally
 ```
 
@@ -64,6 +64,11 @@ Before setting it to `true`:
   after the visitor confirms 18+.
 - Gallery pages: `ImageGallery` / `ImageObject` structured data with alt text
   and credit.
-- `sitemap.xml` with image and video entries, and `robots.txt`.
+- `sitemap.xml` with image and video entries, `robots.txt`, and an Atom feed
+  at `/feed.xml`.
+- A landing page per tag (indexable once a tag has two or more items) and a
+  "Related" block on every video and gallery for internal linking.
+- `Person` / `ProfilePage` structured data whose `sameAs` lists the official
+  profiles, so search engines can tie the accounts to this site.
 - Page content stays in the HTML behind the age gate overlay, so crawlers can
   read it.

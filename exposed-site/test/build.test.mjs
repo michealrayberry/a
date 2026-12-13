@@ -71,8 +71,24 @@ test('galleries: non-sample gallery must link out to an allowed platform', () =>
     const out = tmp();
     build({ outDir: out, overrides: { launched: true } });
     const html = fs.readFileSync(path.join(out, 'photography/zz-test-gallery/index.html'), 'utf8');
-    assert.match(html, /href="https:\/\/xhamster\.com\/photos\/gallery\/x"[^>]*>View the full set \(30 photos\) on xhamster\.com/);
+    assert.match(html, /href="https:\/\/xhamster\.com\/photos\/gallery\/x"[^>]*>View the full set \(30 photos\) on xHamster/);
   } finally {
     fs.rmSync(file, { force: true });
   }
+});
+
+test('discovery extras: feed, favicon, profile links, tag pages', () => {
+  const out = tmp();
+  build({ outDir: out, overrides: { launched: false } });
+  assert.match(fs.readFileSync(path.join(out, 'feed.xml'), 'utf8'), /<entry><title>Sample video title<\/title>/);
+  assert.ok(fs.existsSync(path.join(out, 'favicon.svg')));
+  const profiles = fs.readFileSync(path.join(out, 'profiles/index.html'), 'utf8');
+  assert.match(profiles, /href="https:\/\/xhamster\.com\/users\/michealrayberry" rel="me noopener"/);
+  const tag = fs.readFileSync(path.join(out, 'tags/sample/index.html'), 'utf8');
+  assert.match(tag, /\/videos\/sample-video\//);
+  assert.match(tag, /\/photography\/sample-gallery\//);
+  const video = fs.readFileSync(path.join(out, 'videos/sample-video/index.html'), 'utf8');
+  assert.match(video, /<h2>Related<\/h2>/);
+  const about = fs.readFileSync(path.join(out, 'about/index.html'), 'utf8');
+  assert.match(about, /"@type":"ProfilePage"/);
 });

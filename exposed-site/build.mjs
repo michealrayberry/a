@@ -171,6 +171,10 @@ function layout(cfg, p) {
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${esc(url)}">${ogImage}
+<meta name="author" content="${esc(cfg.creator)}">
+<meta name="twitter:card" content="${p.image ? 'summary_large_image' : 'summary'}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/atom+xml" title="${esc(cfg.name)}" href="/feed.xml">
 <link rel="stylesheet" href="/assets/site.css">
 <script>try{if(localStorage.getItem('mrbx-age-ok')==='1')document.documentElement.classList.add('age-ok')}catch(e){}</script>${jsonld}
 </head>
@@ -198,7 +202,7 @@ ${p.body}
 </div></main>
 <footer class="site"><div class="wrap">
   <p>© ${new Date().getUTCFullYear()} ${esc(cfg.creator)}. All content is original and features only consenting adults aged 18 or over.</p>
-  <p><a href="/legal/2257/">18 U.S.C. §2257 statement</a> · <a href="/about/">About</a> · <a href="/profiles/">Official profiles</a></p>
+  <p><a href="/legal/2257/">18 U.S.C. §2257 statement</a> · <a href="/about/">About</a> · <a href="/profiles/">Official profiles</a> · <a href="/tags/">Tags</a> · <a href="/feed.xml">Feed</a></p>
 </div></footer>
 <script src="/assets/site.js" defer></script>
 </body>
@@ -210,7 +214,9 @@ const card = (href, title, sub, img, alt) => `<li class="card"><a href="${href}"
   img ? `<img src="${esc(img)}" alt="${esc(alt ?? title)}" loading="lazy">` : ''
 }<div class="body"><h3>${esc(title)}</h3><p>${esc(sub)}</p></div></a></li>`;
 
-const tags = (t) => (t?.length ? `<ul class="tags">${t.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+export const tagSlug = (t) => String(t).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const tags = (t) =>
+  t?.length ? `<ul class="tags">${t.map((x) => `<li><a href="/tags/${tagSlug(x)}/">${esc(x)}</a></li>`).join('')}</ul>` : '';
 const sampleNote = (x) => (x.sample ? '<p class="notice">Sample placeholder — not published once the site is launched.</p>' : '');
 const videoCard = (v) => card(`/videos/${v.slug}/`, v.title, fmtDate(v.published), v.thumbnail, `Thumbnail: ${v.title}`);
 const galleryCard = (g) =>
@@ -227,7 +233,26 @@ function buildPages(cfg, c) {
   const pages = [];
   const collOf = (x) => c.collections.find((k) => k.slug === x.collection);
   const collLink = (x) => (collOf(x) ? ` · Part of <a href="/collections/${collOf(x).slug}/">${esc(collOf(x).title)}</a>` : '');
-  const person = { '@type': 'Person', name: cfg.creator, url: cfg.baseUrl + '/about/' };
+  const sameAs = cfg.profiles.filter((p) => p.url).map((p) => p.url);
+  const person = { '@type': 'Person', '@id': cfg.baseUrl + '/about/#person', name: cfg.creator, url: cfg.baseUrl + '/about/' };
+  // Internal linking: other items sharing a collection or tag, most overlap first.
+  const all = [
+    ...c.videos.map((v) => ({ item: v, d: v.published, html: videoCard(v) })),
+    ...c.galleries.map((g) => ({ item: g, d: g.published, html: galleryCard(g) })),
+  ];
+  const related = (x) => {
+    const mine = new Set((x.tags ?? []).map(tagSlug));
+    const scored = all
+      .filter((o) => o.item !== x)
+      .map((o) => ({
+        ...o,
+        score: (x.collection && o.item.collection === x.collection ? 2 : 0) + (o.item.tags ?? []).filter((t) => mine.has(tagSlug(t))).length,
+      }))
+      .filter((o) => o.score > 0)
+      .sort((a, b) => b.score - a.score || b.d.localeCompare(a.d))
+      .slice(0, 4);
+    return scored.length ? `<h2>Related</h2><ul class="grid">${scored.map((o) => o.html).join('')}</ul>` : '';
+  };
   const crumbs = (trail) => ({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -247,8 +272,8 @@ function buildPages(cfg, c) {
     title: cfg.name,
     description: cfg.description,
     jsonld: [
-      { '@context': 'https://schema.org', '@type': 'WebSite', name: cfg.name, url: cfg.baseUrl + '/', isFamilyFriendly: false },
-      { '@context': 'https://schema.org', ...person, sameAs: cfg.profiles.filter((p) => p.url).map((p) => p.url) },
+      { '@context': 'https://schema.org', '@type': 'WebSite', name: cfg.name, alternateName: [cfg.creator, cfg.baseUrl.replace(/^https?:\/\//, '')], url: cfg.baseUrl + '/', isFamilyFriendly: false, publisher: person },
+      { '@context': 'https://schema.org', ...person, sameAs },
     ],
     body: `<h1>${esc(cfg.name)}</h1>
 <p class="lede">${esc(cfg.description)}</p>
@@ -306,7 +331,8 @@ ${sampleNote(v)}
 <div class="player">${player}</div>
 <div class="prose"><p>${esc(v.description)}</p></div>
 ${v.platformUrl ? `<p><a href="${esc(v.platformUrl)}" rel="noopener">Watch on the hosting platform</a></p>` : ''}
-${tags(v.tags)}`,
+${tags(v.tags)}
+${related(v)}`,
     });
   }
 
@@ -368,7 +394,8 @@ ${
       } on ${esc(platformName(cfg, g.fullSetUrl))}</a></p>`
     : ''
 }
-${tags(g.tags)}`,
+${tags(g.tags)}
+${related(g)}`,
     });
   }
 
@@ -449,6 +476,14 @@ ${!vs.length && !gs.length ? empty('items in this collection') : ''}`,
     title: c.about.title ?? 'About',
     description: c.about.description ?? `About ${cfg.creator}.`,
     ogType: 'profile',
+    jsonld: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ProfilePage',
+        url: cfg.baseUrl + '/about/',
+        mainEntity: { ...person, description: c.about.description ?? `About ${cfg.creator}.`, sameAs },
+      },
+    ],
     body: `<h1>About ${esc(cfg.creator)}</h1><div class="prose">${markdown(c.about.body)}
 ${cfg.relatedSite?.url ? `<p>Also by me: <a href="${esc(cfg.relatedSite.url)}">${esc(cfg.relatedSite.label)}</a>.</p>` : ''}</div>`,
   });
@@ -469,6 +504,42 @@ ${
     : empty('profiles')
 }`,
   });
+
+  // Tags: one landing page per tag. Tags with a single item are too thin to index.
+  const tagMap = new Map();
+  for (const o of all)
+    for (const t of o.item.tags ?? []) {
+      const k = tagSlug(t);
+      if (!k) continue;
+      if (!tagMap.has(k)) tagMap.set(k, { name: t, items: [] });
+      tagMap.get(k).items.push(o);
+    }
+  const tagList = [...tagMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  pages.push({
+    path: '/tags/',
+    title: 'Tags',
+    description: `Browse ${cfg.creator}'s videos and galleries by tag.`,
+    noindex: !tagList.length,
+    body: `<h1>Tags</h1>${
+      tagList.length
+        ? `<ul class="tags">${tagList.map(([k, t]) => `<li><a href="/tags/${k}/">${esc(t.name)} (${t.items.length})</a></li>`).join('')}</ul>`
+        : empty('tags')
+    }`,
+  });
+  for (const [k, t] of tagList) {
+    const items = t.items.sort((a, b) => b.d.localeCompare(a.d));
+    pages.push({
+      path: `/tags/${k}/`,
+      title: `${t.name} — videos and galleries`,
+      description: `${items.length} ${items.length === 1 ? 'release' : 'releases'} by ${cfg.creator} tagged “${t.name}”.`,
+      noindex: items.length < 2,
+      lastmod: items[0].d,
+      jsonld: [crumbs([['Tags', '/tags/'], [t.name, `/tags/${k}/`]])],
+      body: `<p class="meta"><a href="/tags/">Tags</a></p><h1>${esc(t.name)}</h1>
+<p class="lede">Videos and galleries by ${esc(cfg.creator)} tagged “${esc(t.name)}”.</p>
+<ul class="grid">${items.map((o) => o.html).join('')}</ul>`,
+    });
+  }
 
   // Legal
   const r = cfg.records2257;
@@ -491,6 +562,33 @@ ${
     body: `<h1>Page not found</h1><p><a href="/">Return to the home page</a>.</p>`,
   });
   return pages;
+}
+
+function feed(cfg, c) {
+  const entries = [
+    ...c.videos.map((v) => ({ p: `/videos/${v.slug}/`, t: v.title, s: v.description, d: v.published })),
+    ...c.galleries.map((g) => ({ p: `/photography/${g.slug}/`, t: g.title, s: g.description, d: g.published })),
+    ...c.journal.map((j) => ({ p: `/journal/${j.slug}/`, t: j.title, s: j.description, d: j.published })),
+  ]
+    .sort((a, b) => b.d.localeCompare(a.d))
+    .slice(0, 30);
+  const updated = (entries[0]?.d ?? '1970-01-01') + 'T00:00:00Z';
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>${esc(cfg.name)}</title>
+  <subtitle>${esc(cfg.tagline)}</subtitle>
+  <id>${esc(cfg.baseUrl)}/</id>
+  <link href="${esc(cfg.baseUrl)}/"/>
+  <link rel="self" href="${esc(cfg.baseUrl)}/feed.xml"/>
+  <updated>${updated}</updated>
+  <author><name>${esc(cfg.creator)}</name></author>
+${entries
+  .map(
+    (e) => `  <entry><title>${esc(e.t)}</title><id>${esc(cfg.baseUrl + e.p)}</id><link href="${esc(cfg.baseUrl + e.p)}"/><updated>${e.d}T00:00:00Z</updated><summary>${esc(e.s)}</summary></entry>`,
+  )
+  .join('\n')}
+</feed>
+`;
 }
 
 function sitemap(cfg, pages) {
@@ -548,6 +646,7 @@ export function build({ outDir = path.join(ROOT, 'dist'), overrides = {} } = {})
     fs.writeFileSync(file, layout(cfg, p));
   }
   fs.writeFileSync(path.join(outDir, 'sitemap.xml'), sitemap(cfg, pages));
+  fs.writeFileSync(path.join(outDir, 'feed.xml'), feed(cfg, content));
   fs.writeFileSync(path.join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${cfg.baseUrl}/sitemap.xml\n`);
   // Response headers for hosts that read a _headers file (Cloudflare Pages, Netlify).
   fs.writeFileSync(
