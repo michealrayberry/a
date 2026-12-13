@@ -71,7 +71,20 @@ export function publicSiteRouter(db: DB): Router {
         .map((h) => h.trim().toLowerCase())
         .filter(Boolean),
     );
-    return { slug, project, baseUrl, linkHosts };
+    // Non-adult profiles only (e.g. YouTube). Declared in structured data so
+    // search engines can tie those accounts to this site.
+    const sameAs = (process.env.PUBLIC_SITE_SAME_AS ?? '')
+      .split(',')
+      .map((u) => u.trim())
+      .filter((u) => {
+        try {
+          const h = new URL(u);
+          return h.protocol === 'https:' && linkHosts.has(h.hostname.toLowerCase());
+        } catch {
+          return false;
+        }
+      });
+    return { slug, project, baseUrl, linkHosts, sameAs };
   };
   type Ctx = NonNullable<ReturnType<typeof ctx>>;
 
@@ -79,7 +92,7 @@ export function publicSiteRouter(db: DB): Router {
     const url = c.baseUrl + p.path;
     const fullTitle = p.path === '/' ? p.title : `${p.title} | ${c.project.name}`;
     const section = '/' + (p.path.split('/')[1] ?? '');
-    const nav = [['/', 'Current status'], ['/days/', 'Daily archive'], ['/violations/', 'Violation notices']] as const;
+    const nav = [['/', 'Current status'], ['/days/', 'Daily archive'], ['/violations/', 'Violation notices'], ['/about/', 'About']] as const;
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -94,6 +107,9 @@ ${p.noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonic
 <meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${esc(url)}">
 <meta name="twitter:card" content="summary">
+<meta name="author" content="${esc(c.project.participant)}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/atom+xml" title="${esc(c.project.name)}" href="/feed.xml">
 <link rel="stylesheet" href="/site.css">${(p.jsonld ?? [])
       .map((o) => `\n<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`)
       .join('')}
@@ -176,8 +192,8 @@ ${p.body}
       title: `${c.project.name} — Public Record`,
       description,
       jsonld: [
-        { '@context': 'https://schema.org', '@type': 'WebSite', name: c.project.name, url: c.baseUrl + '/' },
-        { '@context': 'https://schema.org', '@type': 'Person', name: c.project.participant, url: c.baseUrl + '/' },
+        { '@context': 'https://schema.org', '@type': 'WebSite', name: c.project.name, alternateName: [c.project.participant, c.project.domain], url: c.baseUrl + '/' },
+        { '@context': 'https://schema.org', '@type': 'Person', '@id': c.baseUrl + '/about/#person', name: c.project.participant, url: c.baseUrl + '/about/', ...(c.sameAs.length ? { sameAs: c.sameAs } : {}) },
       ],
       body: `  <h1 class="page">${esc(c.project.name)}</h1>
   <p class="lede">The official public record of ${esc(c.project.participant)}'s accountability project. Every entry here was reviewed and published by the Accountability Partner.</p>
@@ -366,6 +382,79 @@ ${p.body}
     });
   });
 
+  // ---- About ----
+  r.get('/about/', (_req, res) => {
+    const c = ctx();
+    if (!c) return notFound(res, c, '/about/');
+    const p = c.project;
+    const description = `About ${p.participant} and the ${p.name}: what is recorded each day, who reviews it, and how results and violations are published.`;
+    send(res, c, {
+      path: '/about/',
+      title: `About ${p.participant}`,
+      description,
+      jsonld: [
+        {
+          '@context': 'https://schema.org', '@type': 'ProfilePage', url: c.baseUrl + '/about/',
+          mainEntity: {
+            '@type': 'Person', '@id': c.baseUrl + '/about/#person', name: p.participant, url: c.baseUrl + '/about/', description,
+            ...(c.sameAs.length ? { sameAs: c.sameAs } : {}),
+          },
+        },
+        crumbs(c, [['About', '/about/']]),
+      ],
+      body: `  <h1 class="page">About ${esc(p.participant)}</h1>
+  <p class="lede">${esc(p.name)} is ${esc(p.participant)}'s voluntary, publicly documented accountability project.</p>
+  <section>
+    <h2>The Project</h2>
+    <dl class="facts">
+      <dt>Participant</dt><dd>${esc(p.participant)}</dd>
+      <dt>Started</dt><dd>${p.startDate ? `<time datetime="${esc(p.startDate)}">${longDate(p.startDate)}</time>` : '—'}</dd>
+      <dt>Starting weight</dt><dd>${esc(p.startWeight)} ${esc(p.unit)}</dd>
+      <dt>Goal weight</dt><dd>${esc(p.goalWeight)} ${esc(p.unit)}</dd>
+      <dt>Project time zone</dt><dd>${esc(p.timeZone)}</dd>
+    </dl>
+  </section>
+  <section>
+    <h2>How This Record Works</h2>
+    <p>Each project day has a fixed set of requirements with deadlines. ${esc(p.participant)} submits evidence for each one; the time it arrives is recorded by the server, not by the device.</p>
+    <p>An Accountability Partner reviews every submission and either verifies it or records a deficiency. Missed or deficient requirements can result in a violation notice with a stated consequence.</p>
+    <p>Nothing appears here until the Accountability Partner publishes it. Published results are not quietly edited: corrections keep the original entry, and failures stay on the record.</p>
+    <p>See the <a href="/">current status</a>, the <a href="/days/">daily archive</a> and the <a href="/violations/">violation notices</a>.</p>
+  </section>${
+    c.sameAs.length
+      ? `\n  <section><h2>Elsewhere</h2><ul>${c.sameAs.map((u) => `<li><a href="${esc(u)}" rel="me noopener">${esc(new URL(u).hostname.replace(/^www\\./, ''))}</a></li>`).join('')}</ul></section>`
+      : ''
+  }`,
+    });
+  });
+
+  // ---- Feed ----
+  r.get('/feed.xml', (_req, res) => {
+    const c = ctx();
+    if (!c) return res.status(404).type('text').send('Not found');
+    const days = (pub.publicProjectDays(db, c.slug, { listedOnly: true }) as DayRow[]).map((d) => ({
+      path: `/days/${d.localDate}/`,
+      title: `Day ${d.dayNumber} — ${longDate(d.localDate)} — ${human(d.overallStatus)}`,
+      updated: d.publicPublishedAt ?? `${d.localDate}T00:00:00Z`,
+      summary: `Result for project day ${d.dayNumber}: ${human(d.overallStatus).toLowerCase()}.`,
+    }));
+    const violations = (pub.publicViolations(db, c.slug, { listedOnly: true }) as ViolationRow[]).map((v) => ({
+      path: `/violations/${v.violationNumber}/`,
+      title: `Violation notice #${v.violationNumber}`,
+      updated: v.assessedAt,
+      summary: v.factualBasis,
+    }));
+    const entries = [...days, ...violations].sort((a, b) => (a.updated < b.updated ? 1 : -1)).slice(0, 50);
+    res.type('application/atom+xml').send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom">\n  <title>${xml(c.project.name)}</title>\n  <id>${xml(c.baseUrl)}/</id>\n  <link href="${xml(c.baseUrl)}/"/>\n  <link rel="self" href="${xml(c.baseUrl)}/feed.xml"/>\n  <updated>${xml(entries[0]?.updated ?? '1970-01-01T00:00:00Z')}</updated>\n  <author><name>${xml(c.project.participant)}</name></author>\n${entries
+        .map(
+          (e) =>
+            `  <entry><title>${xml(e.title)}</title><id>${xml(c.baseUrl + e.path)}</id><link href="${xml(c.baseUrl + e.path)}"/><updated>${xml(e.updated)}</updated><summary>${xml(e.summary)}</summary></entry>`,
+        )
+        .join('\n')}\n</feed>\n`,
+    );
+  });
+
   // ---- Crawler files ----
   r.get('/robots.txt', (_req, res) => {
     const c = ctx();
@@ -386,6 +475,7 @@ ${p.body}
       ['/', latest],
       ['/days/', latest],
       ['/violations/', isoDay(violations.map((v) => v.assessedAt).sort().pop())],
+      ['/about/', undefined],
       ...days.map((d): [string, string | undefined] => [`/days/${d.localDate}/`, isoDay(d.publicPublishedAt)]),
       ...violations.map((v): [string, string | undefined] => [`/violations/${v.violationNumber}/`, isoDay(v.assessedAt)]),
     ];

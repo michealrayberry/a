@@ -125,4 +125,25 @@ describe('server-rendered public record (SEO)', () => {
     const portal = await request(h.app).get('/portal/');
     expect(portal.headers['x-robots-tag']).toBe('noindex, nofollow');
   });
+
+  it('about page, feed and profile links: only allowlisted, non-adult profiles are declared', async () => {
+    const h = seeded();
+    process.env.PUBLIC_SITE_SAME_AS = 'https://www.youtube.com/@michealrayberry, https://xhamster.com/users/michealrayberry';
+    try {
+      const about = await request(h.app).get('/about/');
+      expect(about.status).toBe(200);
+      expect(about.text).toContain('"@type":"ProfilePage"');
+      expect(about.text).toContain('https://www.youtube.com/@michealrayberry');
+      expect(about.text).not.toContain('xhamster');
+    } finally {
+      delete process.env.PUBLIC_SITE_SAME_AS;
+    }
+    const feed = await request(h.app).get('/feed.xml');
+    expect(feed.headers['content-type']).toContain('atom');
+    expect(feed.text).toContain('<id>https://michealrayberry.com/days/2026-07-26/</id>');
+    expect(feed.text).toContain('Violation notice #1');
+    expect(feed.text).not.toContain('Unlisted basis');
+    const sm = await request(h.app).get('/sitemap.xml');
+    expect(sm.text).toContain('<loc>https://michealrayberry.com/about/</loc>');
+  });
 });

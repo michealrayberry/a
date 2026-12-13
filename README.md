@@ -20,7 +20,7 @@ cp ../.env.example .env      # set JWT_SECRET
 npm install
 npm run seed                 # demo project, users, sample days
 npm run dev                  # http://localhost:3000
-npm test                     # 54 tests
+npm test                     # 55 tests
 ```
 
 Then open:
@@ -54,7 +54,7 @@ server/            Backend, compliance engine, public API (TypeScript, runnable,
   src/routes/*       /auth /participant /ap /public
   src/routes/publicSite.ts  Server-rendered public record: per-day and per-violation pages,
                      meta tags, structured data, robots.txt, sitemap.xml
-  test/*             54 tests incl. the acceptance-criteria sequence
+  test/*             55 tests incl. the acceptance-criteria sequence
 web/
   public-record/     Stylesheet for the public site (§14); pages are rendered by the server
   portal/            AP administration portal (§8)
