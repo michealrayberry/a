@@ -201,8 +201,8 @@ function layout(cfg, p) {
 ${p.body}
 </div></main>
 <footer class="site"><div class="wrap">
-  <p>© ${new Date().getUTCFullYear()} ${esc(cfg.creator)}. All content is original and features only consenting adults aged 18 or over.</p>
-  <p><a href="/legal/2257/">18 U.S.C. §2257 statement</a> · <a href="/about/">About</a> · <a href="/profiles/">Official profiles</a> · <a href="/tags/">Tags</a> · <a href="/feed.xml">Feed</a></p>
+  <p>© ${new Date().getUTCFullYear()} ${esc(cfg.creator)}. Published by me, about me, at my own request. All content is original and features only a consenting adult.</p>
+  <p><a href="/consent/">Consent statement</a> · <a href="/legal/2257/">18 U.S.C. §2257 statement</a> · <a href="/about/">About</a> · <a href="/profiles/">Official profiles</a> · <a href="/tags/">Tags</a> · <a href="/feed.xml">Feed</a></p>
 </div></footer>
 <script src="/assets/site.js" defer></script>
 </body>
@@ -277,6 +277,7 @@ function buildPages(cfg, c) {
     ],
     body: `<h1>${esc(cfg.name)}</h1>
 <p class="lede">${esc(cfg.description)}</p>
+<p class="notice">Everything here is published by me, about me, at my own request. <a href="/consent/">Read my consent statement</a>.</p>
 <h2>Latest releases</h2>
 ${grid(latest, 'releases')}
 ${
@@ -488,6 +489,14 @@ ${!vs.length && !gs.length ? empty('items in this collection') : ''}`,
 ${cfg.relatedSite?.url ? `<p>Also by me: <a href="${esc(cfg.relatedSite.url)}">${esc(cfg.relatedSite.label)}</a>.</p>` : ''}</div>`,
   });
 
+  // Consent statement: makes plain that this "exposure" site is self-published.
+  pages.push({
+    path: '/consent/',
+    title: c.consent.title ?? 'Consent statement',
+    description: c.consent.description ?? `${cfg.creator}'s consent statement.`,
+    body: `<h1>${esc(c.consent.title ?? 'Consent statement')}</h1><div class="prose">${markdown(c.consent.body)}</div>`,
+  });
+
   // Profiles
   const live = cfg.profiles.filter((p) => p.url);
   pages.push({
@@ -631,6 +640,10 @@ export function build({ outDir = path.join(ROOT, 'dist'), overrides = {} } = {})
     galleries: readJsonDir(path.join(ROOT, 'content/galleries')).filter(keep).sort(byDate),
     journal: readMarkdownDir(path.join(ROOT, 'content/journal')).filter(keep).sort(byDate),
     about: { ...about.data, body: about.body },
+    consent: (() => {
+      const x = parseFrontMatter(fs.readFileSync(path.join(ROOT, 'content/consent.md'), 'utf8'));
+      return { ...x.data, body: x.body };
+    })(),
   };
 
   const { errors, warnings } = validate(cfg, content);

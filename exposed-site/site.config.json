@@ -1,18 +1,45 @@
 {
   "launched": false,
   "name": "Micheal Ray Berry Exposed",
-  "tagline": "Official Adult Creator Website · 18+",
-  "description": "The official adult creator website of Micheal Ray Berry: original photography, videos, collections and journal. Adults only (18+).",
+  "tagline": "Exposed at my own request · 18+",
+  "description": "Micheal Ray Berry, exposed by his own choice. I asked for this site to exist: my photographs, my videos and my failures, published under my real name for anyone to see. Adults only (18+).",
   "creator": "Micheal Ray Berry",
   "baseUrl": "https://michealrayberryexposed.com",
-  "relatedSite": { "label": "MichealRayBerry.com — public accountability record (non-explicit)", "url": "https://michealrayberry.com" },
+  "relatedSite": {
+    "label": "MichealRayBerry.com — public accountability record (non-explicit)",
+    "url": "https://michealrayberry.com"
+  },
   "profiles": [
-    { "name": "xHamster", "url": "https://xhamster.com/users/michealrayberry", "note": "Adult video distribution" },
-    { "name": "FetLife", "url": "https://fetlife.com/michealrayberry", "note": "Community engagement and updates" },
-    { "name": "X", "url": "https://x.com/michealrayberry", "note": "Labeled adult content and announcements" }
+    {
+      "name": "xHamster",
+      "url": "https://xhamster.com/users/michealrayberry",
+      "note": "Adult video distribution"
+    },
+    {
+      "name": "FetLife",
+      "url": "https://fetlife.com/michealrayberry",
+      "note": "Community engagement and updates"
+    },
+    {
+      "name": "X",
+      "url": "https://x.com/michealrayberry",
+      "note": "Labeled adult content and announcements"
+    }
   ],
-  "allowedEmbedHosts": ["xhamster.com", "www.xhamster.com"],
-  "allowedLinkHosts": ["xhamster.com", "www.xhamster.com", "fetlife.com", "www.fetlife.com", "x.com"],
-  "records2257": { "custodian": "", "address": "" },
+  "allowedEmbedHosts": [
+    "xhamster.com",
+    "www.xhamster.com"
+  ],
+  "allowedLinkHosts": [
+    "xhamster.com",
+    "www.xhamster.com",
+    "fetlife.com",
+    "www.fetlife.com",
+    "x.com"
+  ],
+  "records2257": {
+    "custodian": "",
+    "address": ""
+  },
   "leaveUrl": "https://www.google.com/"
 }

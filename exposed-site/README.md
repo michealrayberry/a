@@ -8,11 +8,19 @@ here. Publication on this site is manual and under the creator's control only.
 
 ```bash
 npm run build    # writes dist/
-npm test         # 6 tests
+npm test         # 7 tests
 npm run serve    # build, then preview locally
 ```
 
 No dependencies; Node 20+.
+
+## Purpose
+
+This site exposes and humiliates its creator **at his own request**. Because a
+site that "exposes" a named person looks like harassment to hosts, platforms
+and search engines, the consent statement at `/consent/` is linked from every
+page. Only the creator is depicted, and no private information about anyone
+else (or contact details, addresses or workplaces) belongs here.
 
 ## Adding content
 
@@ -22,7 +30,8 @@ No dependencies; Node 20+.
 | Gallery | `content/galleries/<slug>.json` | **Previews only.** `previews` are non-explicit photos hosted here (files in `static/media/`); `fullSetUrl` links to the full explicit set on a platform and is required (https, host in `allowedLinkHosts`). Optional `fullSetCount`. Every preview needs `alt`; use descriptive filenames (the build warns on `IMG_1234.jpg`). |
 | Collection | `content/collections.json` | Videos and galleries join one via `"collection": "<slug>"`. |
 | Journal | `content/journal/<slug>.md` | Front matter `title`, `description`, `published`; Markdown body. |
-| About | `content/about.md` | Creator biography. |
+| About | `content/about.md` | Creator biography, first person. |
+| Consent statement | `content/consent.md` | States that the site is self-published exposure. Linked from every page; keep it accurate. |
 | Profiles, 2257 custodian | `site.config.json` | Profiles with an empty `url` are not shown. |
 
 The file name is the URL slug, so name files descriptively.

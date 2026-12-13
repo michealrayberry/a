@@ -92,3 +92,11 @@ test('discovery extras: feed, favicon, profile links, tag pages', () => {
   const about = fs.readFileSync(path.join(out, 'about/index.html'), 'utf8');
   assert.match(about, /"@type":"ProfilePage"/);
 });
+
+test('self-exposure framing: consent statement exists and is linked from every page', () => {
+  const out = tmp();
+  build({ outDir: out, overrides: { launched: true } });
+  assert.match(fs.readFileSync(path.join(out, 'consent/index.html'), 'utf8'), /voluntarily and at my own request/);
+  assert.match(fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8'), /\/consent\//);
+  for (const f of htmlFiles(out)) assert.match(fs.readFileSync(f, 'utf8'), /href="\/consent\/"/, f);
+});
