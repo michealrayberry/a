@@ -8,7 +8,7 @@ here. Publication on this site is manual and under the creator's control only.
 
 ```bash
 npm run build    # writes dist/
-npm test         # 4 tests
+npm test         # 5 tests
 npm run serve    # build, then preview locally
 ```
 
@@ -19,13 +19,21 @@ No dependencies; Node 20+.
 | What | Where | Notes |
 |---|---|---|
 | Video | `content/videos/<slug>.json` | One watch page each. `embedUrl` must be https on a host in `allowedEmbedHosts`. `duration` is ISO 8601 (`PT4M30S`). Write a description unique to this site. |
-| Gallery | `content/galleries/<slug>.json` | Every image needs `alt`. Use descriptive filenames (the build warns on `IMG_1234.jpg`). Put files in `static/media/`. |
+| Gallery | `content/galleries/<slug>.json` | **Previews only.** `previews` are non-explicit photos hosted here (files in `static/media/`); `fullSetUrl` links to the full explicit set on a platform and is required (https, host in `allowedLinkHosts`). Optional `fullSetCount`. Every preview needs `alt`; use descriptive filenames (the build warns on `IMG_1234.jpg`). |
 | Collection | `content/collections.json` | Videos and galleries join one via `"collection": "<slug>"`. |
 | Journal | `content/journal/<slug>.md` | Front matter `title`, `description`, `published`; Markdown body. |
 | About | `content/about.md` | Creator biography. |
 | Profiles, 2257 custodian | `site.config.json` | Profiles with an empty `url` are not shown. |
 
 The file name is the URL slug, so name files descriptively.
+
+## No explicit media is hosted here
+
+Explicit videos are embedded from the hosting platform and explicit photo sets
+stay on the platforms; this site hosts only non-explicit previews, thumbnails
+and text. That keeps age verification and hosting obligations with the
+platforms as far as possible. The build cannot judge a photo, so keeping
+previews and video thumbnails non-explicit is a manual rule.
 
 ## Launching
 

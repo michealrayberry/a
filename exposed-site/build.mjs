@@ -78,6 +78,14 @@ function validate(cfg, c) {
   const errors = [];
   const warnings = [];
   const collSlugs = new Set(c.collections.map((x) => x.slug));
+  const linkOk = (url) => {
+    try {
+      const u = new URL(url);
+      return u.protocol === 'https:' && cfg.allowedLinkHosts.includes(u.hostname);
+    } catch {
+      return false;
+    }
+  };
   const need = (item, kind, fields) => {
     for (const f of fields) if (!item[f]) errors.push(`${kind} "${item.slug}": missing "${f}"`);
     if (item.published && !/^\d{4}-\d{2}-\d{2}$/.test(item.published))
@@ -89,6 +97,8 @@ function validate(cfg, c) {
     need(v, 'video', ['title', 'description', 'published', 'thumbnail']);
     if (v.duration && !/^PT(\d+H)?(\d+M)?(\d+S)?$/.test(v.duration))
       errors.push(`video "${v.slug}": duration must be ISO 8601, e.g. PT4M30S`);
+    if (v.platformUrl && !linkOk(v.platformUrl))
+      errors.push(`video "${v.slug}": platformUrl must be https on one of allowedLinkHosts (${cfg.allowedLinkHosts.join(', ')})`);
     if (v.embedUrl) {
       let host = null;
       try {
@@ -103,10 +113,15 @@ function validate(cfg, c) {
   }
   for (const g of c.galleries) {
     need(g, 'gallery', ['title', 'description', 'published']);
-    if (!g.images?.length) errors.push(`gallery "${g.slug}": no images`);
-    for (const [i, im] of (g.images ?? []).entries()) {
-      if (!im.src) errors.push(`gallery "${g.slug}" image ${i + 1}: missing src`);
-      if (!im.alt) errors.push(`gallery "${g.slug}" image ${i + 1}: missing alt text`);
+    if (!g.previews?.length) errors.push(`gallery "${g.slug}": no previews`);
+    if (g.fullSetUrl) {
+      if (!linkOk(g.fullSetUrl)) errors.push(`gallery "${g.slug}": fullSetUrl must be https on one of allowedLinkHosts (${cfg.allowedLinkHosts.join(', ')})`);
+    } else if (!g.sample) {
+      errors.push(`gallery "${g.slug}": missing "fullSetUrl" (galleries show previews and link out to the full set)`);
+    }
+    for (const [i, im] of (g.previews ?? []).entries()) {
+      if (!im.src) errors.push(`gallery "${g.slug}" preview ${i + 1}: missing src`);
+      if (!im.alt) errors.push(`gallery "${g.slug}" preview ${i + 1}: missing alt text`);
       if (!im.sample && /(^|\/)(img|dsc|image|photo)?[-_]?\d+\.\w+$/i.test(im.src ?? ''))
         warnings.push(`gallery "${g.slug}": "${im.src}" is not a descriptive filename`);
     }
@@ -199,7 +214,12 @@ const tags = (t) => (t?.length ? `<ul class="tags">${t.map((x) => `<li>${esc(x)}
 const sampleNote = (x) => (x.sample ? '<p class="notice">Sample placeholder — not published once the site is launched.</p>' : '');
 const videoCard = (v) => card(`/videos/${v.slug}/`, v.title, fmtDate(v.published), v.thumbnail, `Thumbnail: ${v.title}`);
 const galleryCard = (g) =>
-  card(`/photography/${g.slug}/`, g.title, `${g.images.length} photos · ${fmtDate(g.published)}`, g.images[0].src, g.images[0].alt);
+  card(`/photography/${g.slug}/`, g.title, `${g.previews.length} previews · ${fmtDate(g.published)}`, g.previews[0].src, g.previews[0].alt);
+const platformName = (cfg, url) => {
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  const match = cfg.profiles.find((p) => p.url && new URL(p.url).hostname.replace(/^www\./, '') === host);
+  return match ? match.name : host;
+};
 const empty = (what) => `<p class="lede">No ${what} published yet.</p>`;
 const grid = (items, what) => (items.length ? `<ul class="grid">${items.join('')}</ul>` : empty(what));
 
@@ -294,8 +314,8 @@ ${tags(v.tags)}`,
   pages.push({
     path: '/photography/',
     title: 'Photography',
-    description: `Original adult photography galleries by ${cfg.creator}.`,
-    body: `<h1>Photography</h1><p class="lede">Original galleries, newest first.</p>${grid(c.galleries.map(galleryCard), 'galleries')}`,
+    description: `Photography by ${cfg.creator}: preview galleries with links to each full set.`,
+    body: `<h1>Photography</h1><p class="lede">Preview galleries, newest first. Each links to the full set on an official profile.</p>${grid(c.galleries.map(galleryCard), 'galleries')}`,
   });
   for (const g of c.galleries) {
     const p = `/photography/${g.slug}/`;
@@ -303,10 +323,10 @@ ${tags(v.tags)}`,
       path: p,
       title: g.title,
       description: g.description,
-      image: g.images[0].src,
+      image: g.previews[0].src,
       ogType: 'article',
       lastmod: g.published,
-      images: g.images,
+      images: g.previews,
       jsonld: [
         {
           '@context': 'https://schema.org',
@@ -316,7 +336,7 @@ ${tags(v.tags)}`,
           datePublished: g.published,
           isFamilyFriendly: false,
           creator: person,
-          image: g.images.map((im) => ({
+          image: g.previews.map((im) => ({
             '@type': 'ImageObject',
             contentUrl: cfg.baseUrl + im.src,
             name: im.title ?? im.alt,
@@ -330,10 +350,10 @@ ${tags(v.tags)}`,
       ],
       body: `<p class="meta"><a href="/photography/">Photography</a></p>
 <h1>${esc(g.title)}</h1>
-<p class="meta">Published <time datetime="${g.published}">${fmtDate(g.published)}</time> · ${g.images.length} photos${collLink(g)}</p>
+<p class="meta">Published <time datetime="${g.published}">${fmtDate(g.published)}</time> · ${g.previews.length} preview photos${collLink(g)}</p>
 ${sampleNote(g)}
 <div class="prose"><p>${esc(g.description)}</p></div>
-<div class="gallery">${g.images
+<div class="gallery">${g.previews
         .map(
           (im) =>
             `<figure><img src="${esc(im.src)}" alt="${esc(im.alt)}"${im.title ? ` title="${esc(im.title)}"` : ''}${
@@ -341,6 +361,13 @@ ${sampleNote(g)}
             } loading="lazy">${im.title ? `<figcaption>${esc(im.title)}</figcaption>` : ''}</figure>`,
         )
         .join('')}</div>
+${
+  g.fullSetUrl
+    ? `<p><a class="cta" href="${esc(g.fullSetUrl)}" rel="noopener">View the full set${
+        g.fullSetCount ? ` (${g.fullSetCount} photos)` : ''
+      } on ${esc(platformName(cfg, g.fullSetUrl))}</a></p>`
+    : ''
+}
 ${tags(g.tags)}`,
     });
   }

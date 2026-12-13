@@ -12,6 +12,7 @@
     { "name": "X", "url": "", "note": "Labeled adult content and announcements" }
   ],
   "allowedEmbedHosts": ["xhamster.com", "www.xhamster.com"],
+  "allowedLinkHosts": ["xhamster.com", "www.xhamster.com", "fetlife.com", "www.fetlife.com", "x.com"],
   "records2257": { "custodian": "", "address": "" },
   "leaveUrl": "https://www.google.com/"
 }

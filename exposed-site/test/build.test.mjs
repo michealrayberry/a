@@ -57,3 +57,22 @@ test('markdown escapes HTML and only links http(s) or site-relative URLs', () =>
   assert.doesNotMatch(html, /href="javascript/);
   assert.match(html, /<a href="https:\/\/example\.com\/">b<\/a>/);
 });
+
+test('galleries: non-sample gallery must link out to an allowed platform', () => {
+  const dir = new URL('../content/galleries/', import.meta.url).pathname;
+  const file = path.join(dir, 'zz-test-gallery.json');
+  const g = { title: 'T', description: 'D', published: '2026-12-02', previews: [{ src: '/media/placeholder.svg', alt: 'a' }] };
+  try {
+    fs.writeFileSync(file, JSON.stringify(g));
+    assert.throws(() => build({ outDir: tmp() }), /missing "fullSetUrl"/);
+    fs.writeFileSync(file, JSON.stringify({ ...g, fullSetUrl: 'https://evil.example/set' }));
+    assert.throws(() => build({ outDir: tmp() }), /allowedLinkHosts/);
+    fs.writeFileSync(file, JSON.stringify({ ...g, fullSetUrl: 'https://xhamster.com/photos/gallery/x', fullSetCount: 30 }));
+    const out = tmp();
+    build({ outDir: out, overrides: { launched: true } });
+    const html = fs.readFileSync(path.join(out, 'photography/zz-test-gallery/index.html'), 'utf8');
+    assert.match(html, /href="https:\/\/xhamster\.com\/photos\/gallery\/x"[^>]*>View the full set \(30 photos\) on xhamster\.com/);
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+});

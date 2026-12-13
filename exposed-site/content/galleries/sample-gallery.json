@@ -1,11 +1,13 @@
 {
   "sample": true,
   "title": "Sample gallery title",
-  "description": "Placeholder gallery. Describe the set in your own words.",
+  "description": "Placeholder gallery. Describe the set in your own words. Previews here must be non-explicit; the full set lives on a platform.",
   "published": "2026-12-01",
   "collection": "sample-collection",
   "tags": ["sample"],
-  "images": [
+  "fullSetUrl": "",
+  "fullSetCount": 24,
+  "previews": [
     { "src": "/media/placeholder.svg", "alt": "Placeholder image one", "title": "Placeholder one", "width": 1200, "height": 800 },
     { "src": "/media/placeholder.svg", "alt": "Placeholder image two", "title": "Placeholder two", "width": 1200, "height": 800 }
   ]
